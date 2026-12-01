@@ -1,0 +1,31 @@
+export const FACES = Object.freeze(['U', 'R', 'F', 'D', 'L', 'B']);
+export const COLORS = Object.freeze(['W', 'Y', 'G', 'B', 'R', 'O']);
+export const DEFAULT_CENTERS = Object.freeze({ U: 'W', R: 'R', F: 'G', D: 'Y', L: 'O', B: 'B' });
+
+function makeCube(solved) {
+  return Object.fromEntries(FACES.map(face => [face,
+    Array.from({ length: 9 }, (_, index) => solved || index === 4 ? DEFAULT_CENTERS[face] : null),
+  ]));
+}
+
+export function createState() {
+  return {
+    cube: makeCube(false),
+    activeColor: 'W',
+    settings: { lang: 'ru', notation: 'intl', soundEnabled: false, autoStepSec: 3 },
+  };
+}
+
+export function paintCell(state, face, index, color = state.activeColor) {
+  if (!FACES.includes(face) || !Number.isInteger(index) || index < 0 || index > 8 ||
+      (color !== null && !COLORS.includes(color))) throw new RangeError('INVALID_CELL');
+  state.cube[face][index] = color;
+}
+
+export function resetCube(state) {
+  state.cube = makeCube(false);
+}
+
+export function setSolved(state) {
+  state.cube = makeCube(true);
+}
