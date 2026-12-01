@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15263f">
+  <title></title>
+  <link rel="icon" href="./icons/cube.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <progress id="boot"></progress>
+  <div id="app" hidden>
+    <header class="header">
+      <a class="brand" href="#edit">
+        <img src="./icons/cube.svg" width="44" height="44" alt="">
+        <span><strong data-i18n="appName"></strong><small data-i18n="tagline"></small></span>
+      </a>
+      <div class="preferences">
+        <label><span data-i18n="language"></span><select id="language">
+          <option value="ru" data-i18n="languageRu"></option><option value="en" data-i18n="languageEn"></option>
+        </select></label>
+        <label><span data-i18n="notation"></span><select id="notation">
+          <option value="intl" data-i18n="notationIntl"></option><option value="nk" data-i18n="notationNk"></option>
+        </select></label>
+      </div>
+    </header>
+    <nav class="navigation" data-i18n-aria="navigation">
+      <a href="#scan" data-screen="scan" data-i18n="navScan"></a>
+      <a href="#edit" data-screen="edit" data-i18n="navEdit"></a>
+      <a href="#guide" data-screen="guide" data-i18n="navGuide"></a>
+      <a href="#summary" data-screen="summary" data-i18n="navSummary"></a>
+    </nav>
+    <main>
+      <section id="edit" class="screen" aria-labelledby="edit-heading">
+        <div class="page-heading"><div><p class="eyebrow" data-i18n="phase"></p>
+          <h1 id="edit-heading" data-i18n="editTitle"></h1><p data-i18n="editIntro"></p>
+        </div><span class="badge" data-i18n="manualMode"></span></div>
+        <div class="workspace">
+          <section class="panel cube-panel" aria-labelledby="net-heading">
+            <div class="panel-heading"><h2 id="net-heading" data-i18n="netTitle"></h2><span id="filled-count" class="count"></span></div>
+            <p class="orientation" data-i18n="orientation"></p>
+            <div class="net-scroll"><div id="cube-net" class="cube-net" data-i18n-aria="netTitle"></div></div>
+            <p class="hint" data-i18n="centerHint"></p>
+            <div class="presets"><button id="solved" class="secondary" data-i18n="solved"></button>
+              <button id="reset" class="quiet" data-i18n="reset"></button></div>
+            <p class="hint reset-hint" data-i18n="resetHint"></p>
+          </section>
+          <aside class="tools">
+            <section class="panel" aria-labelledby="palette-heading">
+              <h2 id="palette-heading" data-i18n="paletteTitle"></h2>
+              <p class="hint" data-i18n="paletteHint"></p>
+              <div id="palette" class="palette" role="group" data-i18n-aria="paletteTitle"></div>
+              <p id="active-color" class="active-color" aria-live="polite"></p>
+            </section>
+            <section class="panel validation-panel" aria-labelledby="validation-heading">
+              <h2 id="validation-heading" data-i18n="validationTitle"></h2>
+              <p class="hint" data-i18n="validationHint"></p>
+              <button id="validate" class="primary" data-i18n="validate"></button>
+              <div id="validation-result" aria-live="polite" aria-atomic="true"></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+      <section id="scan" class="screen placeholder panel" hidden aria-labelledby="scan-heading">
+        <h1 id="scan-heading" data-i18n="navScan"></h1><p data-i18n="scanLater"></p>
+        <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+      </section>
+      <section id="guide" class="screen placeholder panel" hidden aria-labelledby="guide-heading">
+        <h1 id="guide-heading" data-i18n="navGuide"></h1><p data-i18n="guideLater"></p>
+        <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+      </section>
+      <section id="summary" class="screen placeholder panel" hidden aria-labelledby="summary-heading">
+        <h1 id="summary-heading" data-i18n="navSummary"></h1><p data-i18n="summaryLater"></p>
+        <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+      </section>
+    </main>
+    <footer><span data-i18n="footer"></span><span id="offline-status" role="status"></span></footer>
+  </div>
+</body>
+</html>

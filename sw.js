@@ -1,0 +1,38 @@
+// Bump this version whenever a precached asset changes. Do not force activation:
+// an existing page must not mix its modules with a different release's assets.
+const PREFIX = `cube-pwa-solver:${self.registration.scope}:`;
+const CACHE = `${PREFIX}1.1.0`;
+const ASSETS = [
+  './index.html', './manifest.json', './css/styles.css',
+  './js/app.js', './js/state.js', './js/notation.js', './js/validator.js',
+  './i18n/ru.json', './i18n/en.json',
+  './icons/cube.svg', './icons/icon-192.png', './icons/icon-512.png',
+];
+const assetURLs = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  url.search = '';
+  const rootURL = self.registration.scope;
+  const indexURL = new URL('./index.html', rootURL).href;
+  const isPage = event.request.mode === 'navigate' && (url.href === rootURL || url.href === indexURL);
+  if (!isPage && !assetURLs.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(isPage ? indexURL : url.href);
+    return cached ?? fetch(event.request);
+  })());
+});
