@@ -62,6 +62,14 @@
               <button id="validate" class="primary" data-i18n="validate"></button>
               <div id="validation-result" aria-live="polite" aria-atomic="true"></div>
             </section>
+            <section class="panel solver-panel" aria-labelledby="solver-heading">
+              <h2 id="solver-heading" data-i18n="solverTitle"></h2>
+              <p id="solver-status" class="hint" role="status"></p>
+              <button id="solve" class="primary" data-i18n="solve" disabled></button>
+              <button id="cancel-solve" class="quiet" data-i18n="cancelSolve" hidden></button>
+              <button id="retry-solver" class="secondary" data-i18n="retrySolver" hidden></button>
+              <p id="solution-meta" class="hint"></p>
+            </section>
           </aside>
         </div>
       </section>
@@ -69,13 +77,65 @@
         <h1 id="scan-heading" data-i18n="navScan"></h1><p data-i18n="scanLater"></p>
         <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
       </section>
-      <section id="guide" class="screen placeholder panel" hidden aria-labelledby="guide-heading">
-        <h1 id="guide-heading" data-i18n="navGuide"></h1><p data-i18n="guideLater"></p>
-        <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+      <section id="guide" class="screen" hidden aria-labelledby="guide-heading">
+        <h1 id="guide-heading" data-i18n="navGuide"></h1>
+        <div id="guide-empty" class="panel placeholder"><p data-i18n="guideEmpty"></p>
+          <a class="secondary" href="#edit" data-i18n="backToEdit"></a></div>
+        <div id="guide-content" hidden>
+          <div class="orientation-anchor"><span class="anchor-colors" aria-hidden="true"><i id="anchor-up" data-color="W"></i><i id="anchor-front" data-color="G"></i></span><strong data-i18n="guideAnchor"></strong></div>
+          <div id="guide-finished" class="panel placeholder" hidden><p data-i18n="guideFinished"></p>
+            <a class="secondary" href="#summary" data-i18n="navSummary"></a></div>
+          <div id="guide-active" class="guide-layout">
+            <section class="panel move-panel" aria-labelledby="guide-face-title">
+              <p id="guide-step" class="eyebrow" aria-live="polite"></p>
+              <div class="move-heading"><h2 id="guide-face-title"></h2><strong id="guide-move" class="move-token"></strong></div>
+              <p id="guide-view" class="hint"></p>
+              <div class="turn-diagram" role="img" aria-labelledby="guide-face-title guide-direction guide-view">
+                <span id="neighbor-top" class="neighbor top" aria-hidden="true"></span>
+                <span id="neighbor-right" class="neighbor right" aria-hidden="true"></span>
+                <span id="neighbor-bottom" class="neighbor bottom" aria-hidden="true"></span>
+                <span id="neighbor-left" class="neighbor left" aria-hidden="true"></span>
+                <svg id="turn-arrow" viewBox="0 0 300 300" aria-hidden="true">
+                  <defs><marker id="arrow-tip" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="currentColor"/></marker></defs>
+                  <path d="M70 65 A117 117 0 1 1 40 190" fill="none" stroke="currentColor" stroke-width="5" marker-end="url(#arrow-tip)"/>
+                </svg>
+                <div id="guide-face-grid" class="guide-face-grid" aria-hidden="true"></div>
+                <strong id="turn-count" class="turn-count" aria-hidden="true"></strong>
+              </div>
+              <p id="guide-direction" class="direction-text"></p>
+              <p id="guide-next-move" class="hint"></p>
+              <div class="guide-navigation"><button id="guide-prev" class="secondary" data-i18n="guidePrevious"></button><button id="guide-next" class="primary" data-i18n="guideNext"></button></div>
+              <p class="hint" data-i18n="guideBackHint"></p>
+            </section>
+            <aside class="panel guide-options">
+              <h2 data-i18n="guideOptions"></h2>
+              <label class="sound-control"><input type="checkbox" id="sound-enabled"><span data-i18n="soundEnabled"></span></label>
+              <p id="sound-note" class="hint" role="status"></p>
+              <label class="interval-control" for="auto-seconds"><span data-i18n="autoInterval"></span><input id="auto-seconds" type="number" min="0" max="60" step="1" inputmode="numeric"></label>
+              <p class="hint" data-i18n="autoHint"></p>
+              <button id="auto-toggle" class="secondary" data-i18n="autoStart" aria-pressed="false"></button>
+              <p class="hint" data-i18n="guideConfirmHint"></p>
+              <a class="quiet" href="#edit" data-i18n="backToEdit"></a>
+            </aside>
+          </div>
+        </div>
       </section>
-      <section id="summary" class="screen placeholder panel" hidden aria-labelledby="summary-heading">
-        <h1 id="summary-heading" data-i18n="navSummary"></h1><p data-i18n="summaryLater"></p>
-        <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+      <section id="summary" class="screen" hidden aria-labelledby="summary-heading">
+        <h1 id="summary-heading" data-i18n="navSummary"></h1>
+        <div id="summary-empty" class="panel placeholder"><p data-i18n="summaryEmpty"></p>
+          <a class="secondary" href="#edit" data-i18n="backToEdit"></a></div>
+        <div id="summary-content" class="panel summary-panel" hidden>
+          <p class="eyebrow" data-i18n="summaryComplete"></p><h2 data-i18n="summaryTitle"></h2>
+          <p id="summary-description"></p>
+          <dl class="summary-stats"><div><dt data-i18n="summaryMoves"></dt><dd id="summary-moves"></dd></div>
+            <div><dt data-i18n="summaryTime"></dt><dd id="summary-time"></dd></div>
+            <div><dt data-i18n="summaryCompute"></dt><dd id="summary-compute"></dd></div></dl>
+          <p id="summary-algorithm" class="algorithm"></p>
+          <div class="summary-actions"><button id="download-card" class="primary" data-i18n="downloadCard"></button>
+            <button id="share-card" class="secondary" data-i18n="shareCard"></button></div>
+          <p id="card-status" class="hint" role="status"></p>
+          <a class="quiet" href="#edit" data-i18n="backToEdit"></a>
+        </div>
       </section>
     </main>
     <footer><span data-i18n="footer"></span><span id="offline-status" role="status"></span></footer>
