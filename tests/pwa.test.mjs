@@ -46,11 +46,13 @@ test('worker serves its complete static bundle offline and retains other apps ca
   // Browser API boundary double; execute the real worker and read actual assets.
   const scope = 'https://example.github.io/cube-pwa-solver/';
   const handlers = {}, storage = new Map();
-  let networkAvailable = true;
+  const installRequests = [];
+  let networkAvailable = true, missingAsset = null;
   const network = async request => {
     if (!networkAvailable) throw new Error('OFFLINE');
     const url = new URL(typeof request === 'string' ? request : request.url, scope);
     const path = url.pathname.slice('/cube-pwa-solver/'.length);
+    if (path === missingAsset) throw new Error('MISSING_ASSET');
     return new Response(await readFile(new URL(path || 'index.html', root)));
   };
   const open = async name => {
@@ -58,17 +60,19 @@ test('worker serves its complete static bundle offline and retains other apps ca
     const entries = storage.get(name);
     return {
       addAll: async paths => {
-        const responses = await Promise.all(paths.map(path => network(new URL(path, scope).href)));
-        paths.forEach((path, i) => entries.set(new URL(path, scope).href, responses[i]));
+        installRequests.push(...paths);
+        const responses = await Promise.all(paths.map(path => network(typeof path === 'string' ? new URL(path, scope).href : path)));
+        paths.forEach((path, i) => entries.set(typeof path === 'string' ? new URL(path, scope).href : path.url, responses[i]));
       },
       match: async key => entries.get(typeof key === 'string' ? key : key.url)?.clone(),
     };
   };
   storage.set('unrelated-app-cache', new Map());
   storage.set('cube-pwa-solver:https://example.github.io/other-project/:old', new Map());
-  storage.set(`cube-pwa-solver:${scope}:old`, new Map());
+  const oldCache = `cube-pwa-solver:${scope}:1.1.0`;
+  storage.set(oldCache, new Map([[scope, new Response('phase 1.1')]]));
   vm.runInNewContext(swSource, {
-    URL,
+    URL, Request,
     self: { registration: { scope }, clients: { claim: async () => {} }, addEventListener: (type, fn) => { handlers[type] = fn; } },
     caches: { open, keys: async () => [...storage.keys()], delete: async key => storage.delete(key) },
     fetch: network,
@@ -78,11 +82,18 @@ test('worker serves its complete static bundle offline and retains other apps ca
     handlers[type]({ waitUntil: promise => { pending = promise; } });
     await pending;
   };
+  missingAsset = 'lib/cubejs/solve.js';
+  await assert.rejects(lifecycle('install'), /MISSING_ASSET/);
+  assert.equal(await storage.get(oldCache).get(scope).clone().text(), 'phase 1.1');
+  missingAsset = null;
   await lifecycle('install');
+  assert.ok(installRequests.every(request => request.cache === 'reload'), 'New releases must bypass fresh old HTTP-cache responses');
+  // A successful install waits; the old cache survives until actual activation.
+  assert.ok(storage.has(oldCache));
   await lifecycle('activate');
   assert.ok(storage.has('unrelated-app-cache'));
   assert.ok(storage.has('cube-pwa-solver:https://example.github.io/other-project/:old'));
-  assert.ok(!storage.has(`cube-pwa-solver:${scope}:old`));
+  assert.ok(!storage.has(oldCache));
   networkAvailable = false;
   const fetchEvent = async (path, mode = 'cors', method = 'GET') => {
     let response;
@@ -93,7 +104,9 @@ test('worker serves its complete static bundle offline and retains other apps ca
     const response = await fetchEvent(path, 'navigate');
     assert.match(await response.text(), /id="cube-net"/);
   }
-  for (const path of ['js/app.js', 'js/state.js', 'js/notation.js', 'js/validator.js', 'css/styles.css', 'i18n/ru.json', 'i18n/en.json', 'manifest.json', ...manifest.icons.map(icon => icon.src), 'icons/cube.svg']) {
+  for (const path of ['js/app.js', 'js/state.js', 'js/notation.js', 'js/validator.js',
+    'js/solver-worker.js', 'js/solver-engine.js', 'js/solver-client.js', 'js/guide.js', 'js/guide-session.js', 'js/share-card.js',
+    'lib/cubejs/cube.js', 'lib/cubejs/solve.js', 'css/styles.css', 'i18n/ru.json', 'i18n/en.json', 'manifest.json', ...manifest.icons.map(icon => icon.src), 'icons/cube.svg']) {
     const response = await fetchEvent(path);
     assert.equal(response.status, 200, path);
     assert.ok((await response.arrayBuffer()).byteLength > 0, path);

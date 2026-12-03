@@ -1,12 +1,18 @@
 import { createState, FACES, COLORS, paintCell, resetCube, setSolved } from './state.js';
 import { convertNotation } from './notation.js';
 import { validateCube } from './validator.js';
+import { createSolverClient } from './solver-client.js';
+import { createGuide } from './guide.js';
+import { createShareCard, downloadCard, shareCard, formatDuration } from './share-card.js';
 
 const state = createState();
 const dictionaries = {};
 let lastResult = null;
 let validationStatus = 'notValidated';
 let offlineStatus = 'offlinePreparing';
+let solverStatus = 'loading', solverError = '', lastSolution = null;
+let completedSummary = null, cardPromise = null, cardStatus = '', cardBusy = false;
+let guide, solver;
 const $ = selector => document.querySelector(selector);
 const t = (key, values = {}) => {
   const text = key.split('.').reduce((value, part) => value?.[part], dictionaries[state.settings.lang]);
@@ -34,6 +40,7 @@ function buildEditor() {
       button.dataset.face = face;
       button.dataset.index = index;
       button.addEventListener('click', () => {
+        if (state.cube[face][index] === state.activeColor) return;
         paintCell(state, face, index);
         changed();
       });
@@ -146,10 +153,19 @@ function renderValidation() {
 }
 
 function changed() {
+  guide.clear();
+  lastSolution = null;
+  completedSummary = null;
+  cardPromise = null;
+  cardStatus = '';
+  cardBusy = false;
+  if (solverStatus === 'solving') solver.cancel();
   lastResult = null;
   validationStatus = 'stale';
   renderEditor();
   renderValidation();
+  renderSolver();
+  renderSummary();
 }
 
 function renderLanguage() {
@@ -162,11 +178,59 @@ function renderLanguage() {
   $('#offline-status').textContent = t(offlineStatus);
   renderEditor();
   renderValidation();
+  renderSolver();
+  guide.render();
+  renderSummary();
+}
+
+function renderSolver() {
+  const errorKey = solverError === 'TIMEOUT' ? 'solverTimeout' : solverError === 'BASE_ORIENTATION' ? 'solverOrientation' : 'solverFailed';
+  $('#solver-status').textContent = t(solverStatus === 'error' ? errorKey : `solver${solverStatus[0].toUpperCase()}${solverStatus.slice(1)}`);
+  $('#solve').disabled = solverStatus !== 'ready';
+  $('#cancel-solve').hidden = solverStatus !== 'solving';
+  $('#retry-solver').hidden = solverStatus !== 'error';
+  $('#solution-meta').textContent = lastSolution ? t('solverResult', { count: lastSolution.length, seconds: (lastSolution.computeMs / 1000).toFixed(2) }) : '';
+}
+
+function renderSummary() {
+  $('#summary-empty').hidden = !!completedSummary;
+  $('#summary-content').hidden = !completedSummary;
+  if (!completedSummary) return;
+  $('#summary-description').textContent = t(completedSummary.moves.length ? 'summaryDescription' : 'alreadySolved');
+  $('#summary-moves').textContent = String(completedSummary.moves.length);
+  $('#summary-time').textContent = formatDuration(completedSummary.elapsedMs);
+  $('#summary-compute').textContent = t('secondsValue', { seconds: (completedSummary.computeMs / 1000).toFixed(2) });
+  $('#summary-algorithm').textContent = convertNotation(completedSummary.moves.join(' '), state.settings.notation);
+  $('#card-status').textContent = cardStatus ? t(cardStatus) : '';
+  $('#download-card').disabled = cardBusy;
+  $('#share-card').disabled = cardBusy;
+}
+
+async function exportCard(share) {
+  if (!completedSummary || cardBusy) return;
+  const snapshot = completedSummary;
+  const lang = state.settings.lang;
+  cardBusy = true;
+  cardStatus = '';
+  renderSummary();
+  try {
+    cardPromise ??= createShareCard(snapshot, t);
+    const blob = await cardPromise;
+    if (completedSummary !== snapshot || state.settings.lang !== lang) return;
+    if (share) await shareCard(blob, t('appName'));
+    else downloadCard(blob);
+  } catch {
+    if (completedSummary === snapshot) { cardPromise = null; cardStatus = 'cardFailed'; }
+  } finally {
+    cardBusy = false;
+    renderSummary();
+  }
 }
 
 function navigate() {
   const requested = location.hash.slice(1);
   const screen = ['scan', 'edit', 'guide', 'summary'].includes(requested) ? requested : 'edit';
+  if (screen !== 'guide') guide.pause();
   for (const panel of document.querySelectorAll('.screen')) panel.hidden = panel.id !== screen;
   for (const link of document.querySelectorAll('[data-screen]')) {
     if (link.dataset.screen === screen) link.setAttribute('aria-current', 'page');
@@ -190,6 +254,7 @@ async function prepareOffline() {
     if (worker) {
       const update = () => {
         if (worker.state === 'activated') status('offlineReady');
+        else if (worker.state === 'installed' && registration.active) status('offlineUpdate');
         else if (worker.state === 'redundant' && !registration.active) status('offlineUnavailable');
       };
       worker.addEventListener('statechange', update);
@@ -206,9 +271,38 @@ await Promise.all(['ru', 'en'].map(async lang => {
   if (!response.ok) throw new Error(`DICTIONARY_HTTP_${response.status}`);
   dictionaries[lang] = await response.json();
 }));
+guide = createGuide({ root: $('#guide'), settings: state.settings, t, onComplete: summary => {
+  completedSummary = summary;
+  cardPromise = null;
+  cardStatus = '';
+  renderSummary();
+  location.hash = 'summary';
+} });
+solver = createSolverClient((status, code) => {
+  solverStatus = status;
+  solverError = code;
+  renderSolver();
+}, result => {
+  try {
+    lastSolution = result;
+    completedSummary = null;
+    cardPromise = null;
+    cardStatus = '';
+    guide.start(result, Object.fromEntries(FACES.map(face => [face, state.cube[face][4]])));
+    if (!result.moves.length) completedSummary = guide.summary();
+    renderSolver();
+    renderSummary();
+    location.hash = result.moves.length ? 'guide' : 'summary';
+  } catch {
+    solverStatus = 'error';
+    solverError = 'INVALID_SOLUTION';
+    renderSolver();
+  }
+});
 buildEditor();
 $('#language').addEventListener('change', event => {
   state.settings.lang = event.target.value;
+  cardPromise = null;
   renderLanguage();
 });
 $('#notation').addEventListener('change', event => {
@@ -222,9 +316,28 @@ $('#validate').addEventListener('click', () => {
   renderEditor();
   renderValidation();
 });
+$('#solve').addEventListener('click', () => {
+  lastResult = validateCube(state.cube);
+  renderEditor();
+  renderValidation();
+  if (!lastResult.valid || lastResult.warnings.some(issue => issue.code === 'BASE_ORIENTATION')) return;
+  guide.clear();
+  completedSummary = null;
+  lastSolution = null;
+  cardPromise = null;
+  renderSummary();
+  solver.solve(state.cube);
+});
+$('#cancel-solve').addEventListener('click', () => solver.cancel());
+$('#retry-solver').addEventListener('click', () => solver.start());
+$('#download-card').addEventListener('click', () => exportCard(false));
+$('#share-card').addEventListener('click', () => exportCard(true));
+window.addEventListener('pagehide', () => { guide.pause(); solver.dispose(); });
+window.addEventListener('pageshow', event => { if (event.persisted) solver.start(); });
 window.addEventListener('hashchange', navigate);
 renderLanguage();
 navigate();
 $('#app').hidden = false;
 $('#boot').remove();
 prepareOffline();
+solver.start();
