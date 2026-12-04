@@ -29,3 +29,9 @@ export function resetCube(state) {
 export function setSolved(state) {
   state.cube = makeCube(true);
 }
+
+export function applyScannedCube(state, cube) {
+  if (!FACES.every(face => Array.isArray(cube?.[face]) && cube[face].length === 9 &&
+      cube[face].every(color => color === null || COLORS.includes(color)))) throw new RangeError('INVALID_SCAN');
+  state.cube = Object.fromEntries(FACES.map(face => [face, [...cube[face]]]));
+}

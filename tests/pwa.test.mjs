@@ -69,8 +69,8 @@ test('worker serves its complete static bundle offline and retains other apps ca
   };
   storage.set('unrelated-app-cache', new Map());
   storage.set('cube-pwa-solver:https://example.github.io/other-project/:old', new Map());
-  const oldCache = `cube-pwa-solver:${scope}:1.1.0`;
-  storage.set(oldCache, new Map([[scope, new Response('phase 1.1')]]));
+  const oldCache = `cube-pwa-solver:${scope}:1.2.1`;
+  storage.set(oldCache, new Map([[scope, new Response('phase 1.2')]]));
   vm.runInNewContext(swSource, {
     URL, Request,
     self: { registration: { scope }, clients: { claim: async () => {} }, addEventListener: (type, fn) => { handlers[type] = fn; } },
@@ -82,9 +82,9 @@ test('worker serves its complete static bundle offline and retains other apps ca
     handlers[type]({ waitUntil: promise => { pending = promise; } });
     await pending;
   };
-  missingAsset = 'lib/cubejs/solve.js';
+  missingAsset = 'js/scanner-colors.js';
   await assert.rejects(lifecycle('install'), /MISSING_ASSET/);
-  assert.equal(await storage.get(oldCache).get(scope).clone().text(), 'phase 1.1');
+  assert.equal(await storage.get(oldCache).get(scope).clone().text(), 'phase 1.2');
   missingAsset = null;
   await lifecycle('install');
   assert.ok(installRequests.every(request => request.cache === 'reload'), 'New releases must bypass fresh old HTTP-cache responses');
@@ -105,6 +105,7 @@ test('worker serves its complete static bundle offline and retains other apps ca
     assert.match(await response.text(), /id="cube-net"/);
   }
   for (const path of ['js/app.js', 'js/state.js', 'js/notation.js', 'js/validator.js',
+    'js/scanner.js', 'js/scanner-colors.js',
     'js/solver-worker.js', 'js/solver-engine.js', 'js/solver-client.js', 'js/guide.js', 'js/guide-session.js', 'js/share-card.js',
     'lib/cubejs/cube.js', 'lib/cubejs/solve.js', 'css/styles.css', 'i18n/ru.json', 'i18n/en.json', 'manifest.json', ...manifest.icons.map(icon => icon.src), 'icons/cube.svg']) {
     const response = await fetchEvent(path);

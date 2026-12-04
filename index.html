@@ -45,6 +45,7 @@
             <p class="orientation" data-i18n="orientation"></p>
             <div class="net-scroll"><div id="cube-net" class="cube-net" data-i18n-aria="netTitle"></div></div>
             <p class="hint" data-i18n="centerHint"></p>
+            <p id="scan-edit-notice" class="hint" role="status"></p>
             <div class="presets"><button id="solved" class="secondary" data-i18n="solved"></button>
               <button id="reset" class="quiet" data-i18n="reset"></button></div>
             <p class="hint reset-hint" data-i18n="resetHint"></p>
@@ -73,9 +74,39 @@
           </aside>
         </div>
       </section>
-      <section id="scan" class="screen placeholder panel" hidden aria-labelledby="scan-heading">
-        <h1 id="scan-heading" data-i18n="navScan"></h1><p data-i18n="scanLater"></p>
-        <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+      <section id="scan" class="screen" hidden aria-labelledby="scan-heading">
+        <div class="page-heading"><div><p class="eyebrow" data-i18n="phase"></p>
+          <h1 id="scan-heading" data-i18n="navScan"></h1><p data-i18n="scanIntro"></p></div></div>
+        <div class="scan-layout">
+          <section class="panel scan-camera-panel" aria-labelledby="scan-stage">
+            <h2 id="scan-stage"></h2>
+            <p id="scan-instruction" class="scan-instruction"></p>
+            <div class="scan-viewport">
+              <video id="scan-video" autoplay muted playsinline data-i18n-aria="scanVideo"></video>
+              <div id="scan-grid" class="scan-grid" aria-hidden="true"></div>
+              <span id="scan-top" class="scan-top" aria-hidden="true"></span>
+            </div>
+            <canvas id="scan-canvas" hidden></canvas>
+            <p id="scan-status" class="hint" role="status"></p>
+            <div class="scan-actions"><button id="scan-start" class="secondary" data-i18n="scanStart"></button>
+              <button id="scan-stop" class="quiet" data-i18n="scanStop" disabled></button></div>
+            <p id="scan-quality" class="hint" role="status"></p>
+            <button id="scan-capture" class="primary" disabled></button>
+          </section>
+          <aside class="panel scan-options">
+            <h2 data-i18n="scanProgressTitle"></h2>
+            <ol id="scan-progress" class="scan-progress"></ol>
+            <label class="scan-select"><span data-i18n="scanChooseFace"></span><select id="scan-face"></select></label>
+            <p class="hint" data-i18n="scanOrientation"></p>
+            <p class="hint" data-i18n="scanLighting"></p>
+            <p id="scan-review" class="hint" role="status"></p>
+            <p id="scan-uncertain" class="hint"></p>
+            <button id="scan-transfer" class="primary" disabled></button>
+            <p class="hint" data-i18n="scanTransferHint"></p>
+            <button id="scan-restart" class="quiet" data-i18n="scanRestart"></button>
+            <a class="secondary" href="#edit" data-i18n="backToEdit"></a>
+          </aside>
+        </div>
       </section>
       <section id="guide" class="screen" hidden aria-labelledby="guide-heading">
         <h1 id="guide-heading" data-i18n="navGuide"></h1>
