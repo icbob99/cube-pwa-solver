@@ -10,7 +10,7 @@ export default defineConfig([
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
   },
   {
-    files: ['js/**/*.js', 'tests/browser-checks.js'],
+    files: ['js/**/*.js', 'tests/*browser-checks.js'],
     ignores: ['js/solver-worker.js'],
     languageOptions: { globals: globals.browser },
   },

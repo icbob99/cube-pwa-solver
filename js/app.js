@@ -1,9 +1,10 @@
-import { createState, FACES, COLORS, paintCell, resetCube, setSolved } from './state.js';
+import { createState, FACES, COLORS, paintCell, resetCube, setSolved, applyScannedCube } from './state.js';
 import { convertNotation } from './notation.js';
 import { validateCube } from './validator.js';
 import { createSolverClient } from './solver-client.js';
 import { createGuide } from './guide.js';
 import { createShareCard, downloadCard, shareCard, formatDuration } from './share-card.js';
+import { createScanner } from './scanner.js';
 
 const state = createState();
 const dictionaries = {};
@@ -12,7 +13,8 @@ let validationStatus = 'notValidated';
 let offlineStatus = 'offlinePreparing';
 let solverStatus = 'loading', solverError = '', lastSolution = null;
 let completedSummary = null, cardPromise = null, cardStatus = '', cardBusy = false;
-let guide, solver;
+let guide, solver, scanner;
+let scanUncertain = [];
 const $ = selector => document.querySelector(selector);
 const t = (key, values = {}) => {
   const text = key.split('.').reduce((value, part) => value?.[part], dictionaries[state.settings.lang]);
@@ -42,6 +44,7 @@ function buildEditor() {
       button.addEventListener('click', () => {
         if (state.cube[face][index] === state.activeColor) return;
         paintCell(state, face, index);
+        scanUncertain = scanUncertain.filter(cell => cell.face !== face || cell.index !== index);
         changed();
       });
       grid.append(button);
@@ -97,6 +100,7 @@ function renderEditor() {
       button.setAttribute('aria-label', description);
       button.title = description;
       button.classList.toggle('problem', problemCells.has(`${face}${index}`));
+      button.classList.toggle('scan-uncertain', scanUncertain.some(cell => cell.face === face && cell.index === index));
     }
   }
   $('#filled-count').textContent = t('filled', { count: Object.values(counts).reduce((sum, n) => sum + n, 0) });
@@ -108,6 +112,7 @@ function renderEditor() {
     button.querySelector('.swatch-count').classList.toggle('over', counts[color] > 9);
   }
   $('#active-color').textContent = t('activeColor', { color: t(`colors.${state.activeColor}`) });
+  $('#scan-edit-notice').textContent = scanUncertain.length ? t('scanEditNotice', { cells: scanUncertain.map(cellSymbol).join(', ') }) : '';
 }
 
 function paragraph(parent, text, className = '') {
@@ -180,6 +185,7 @@ function renderLanguage() {
   renderValidation();
   renderSolver();
   guide.render();
+  scanner.render();
   renderSummary();
 }
 
@@ -231,6 +237,7 @@ function navigate() {
   const requested = location.hash.slice(1);
   const screen = ['scan', 'edit', 'guide', 'summary'].includes(requested) ? requested : 'edit';
   if (screen !== 'guide') guide.pause();
+  if (screen !== 'scan') scanner.stop();
   for (const panel of document.querySelectorAll('.screen')) panel.hidden = panel.id !== screen;
   for (const link of document.querySelectorAll('[data-screen]')) {
     if (link.dataset.screen === screen) link.setAttribute('aria-current', 'page');
@@ -299,6 +306,12 @@ solver = createSolverClient((status, code) => {
     renderSolver();
   }
 });
+scanner = createScanner({ root: $('#scan'), settings: state.settings, t, onTransfer: (cube, uncertain) => {
+  applyScannedCube(state, cube);
+  scanUncertain = uncertain;
+  changed();
+  location.hash = 'edit';
+} });
 buildEditor();
 $('#language').addEventListener('change', event => {
   state.settings.lang = event.target.value;
@@ -309,8 +322,8 @@ $('#notation').addEventListener('change', event => {
   state.settings.notation = event.target.value;
   renderLanguage();
 });
-$('#solved').addEventListener('click', () => { setSolved(state); changed(); });
-$('#reset').addEventListener('click', () => { resetCube(state); changed(); });
+$('#solved').addEventListener('click', () => { scanUncertain = []; setSolved(state); changed(); });
+$('#reset').addEventListener('click', () => { scanUncertain = []; resetCube(state); changed(); });
 $('#validate').addEventListener('click', () => {
   lastResult = validateCube(state.cube);
   renderEditor();
