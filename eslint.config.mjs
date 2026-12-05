@@ -3,7 +3,7 @@ import globals from 'globals';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['node_modules/', 'lib/cubejs/']),
+  globalIgnores(['node_modules/', 'lib/cubejs/', 'lib/three/']),
   {
     files: ['**/*.{js,mjs}'],
     extends: [js.configs.recommended],

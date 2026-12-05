@@ -19,6 +19,8 @@ try {
   await until(() => frame.contentDocument.querySelector('#solve')?.disabled === false, 'Worker did not become ready');
   const win = frame.contentWindow, doc = frame.contentDocument;
   const $ = selector => doc.querySelector(selector);
+  // Keep the legacy timing assertions scoped to the 2D guide.
+  $('[data-guide-view="2d"]').click();
   const change = (selector, value) => {
     $(selector).value = value;
     $(selector).dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -55,8 +57,10 @@ try {
   change('#language', 'en');
   assert($('#guide-step').textContent === 'Step 1 of 3', 'English step label');
   $('#guide-next').click();
+  await until(() => $('#guide-step').textContent === 'Step 2 of 3', 'Next did not advance');
   assert($('#turn-arrow').classList.contains('counterclockwise'), 'Inverse arrow');
   $('#guide-prev').click();
+  await until(() => $('#guide-step').textContent === 'Step 1 of 3', 'Back did not restore step');
   assert($('#guide-move').textContent === 'Ф2', 'Back restored move');
   pass('Live language/notation and forward/back arrows');
 

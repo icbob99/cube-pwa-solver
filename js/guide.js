@@ -1,6 +1,7 @@
 import { describeMove, createGuideSession, moveGuide, elapsedMs } from './guide-session.js';
 import { FACES } from './state.js';
 import { convertNotation } from './notation.js';
+import { createGuide3D } from './guide-3d.js';
 
 // Neighbors of a face viewed from OUTSIDE, in top/right/bottom/left order.
 const NEIGHBORS = { U: ['B', 'R', 'F', 'L'], R: ['U', 'B', 'D', 'F'], F: ['U', 'R', 'D', 'L'],
@@ -9,6 +10,13 @@ const NEIGHBORS = { U: ['B', 'R', 'F', 'L'], R: ['U', 'B', 'D', 'F'], F: ['U', '
 export function createGuide({ root, settings, t, onComplete }) {
   const $ = selector => root.querySelector(selector);
   let session = null, centers = null, timer = null, playing = false, audio = null, soundFailed = false;
+  let moving = false, navigation = 0;
+  const visual = createGuide3D({ root, settings, t, onSeek: index => {
+    if (!session || !Number.isInteger(index) || index < 0 || index >= session.moves.length) return;
+    pause();
+    moveGuide(session, index - session.index);
+    render();
+  } });
   const clearTimer = () => { clearTimeout(timer); timer = null; };
   const summary = () => session ? { moves: [...session.moves], elapsedMs: elapsedMs(session), computeMs: session.computeMs } : null;
 
@@ -35,6 +43,7 @@ export function createGuide({ root, settings, t, onComplete }) {
   }
 
   function render() {
+    visual.sync(session, centers);
     $('#anchor-up').textContent = convertNotation('U', settings.notation);
     $('#anchor-front').textContent = convertNotation('F', settings.notation);
     const active = session && session.index < session.moves.length;
@@ -66,7 +75,8 @@ export function createGuide({ root, settings, t, onComplete }) {
     for (const [i, side] of ['top', 'right', 'bottom', 'left'].entries()) {
       $(`#neighbor-${side}`).textContent = symbol(NEIGHBORS[info.face][i]);
     }
-    $('#guide-prev').disabled = session.index === 0;
+    $('#guide-prev').disabled = moving || session.index === 0;
+    $('#guide-next').disabled = moving;
     $('#guide-next').textContent = t(session.index === session.moves.length - 1 ? 'guideDone' : 'guideNext');
     $('#sound-enabled').checked = settings.soundEnabled;
     $('#sound-note').textContent = soundFailed ? t('soundUnavailable') : '';
@@ -76,15 +86,25 @@ export function createGuide({ root, settings, t, onComplete }) {
     $('#auto-toggle').setAttribute('aria-pressed', String(playing));
   }
 
-  function pause() { clearTimer(); playing = false; render(); }
+  function pause() { clearTimer(); playing = false; navigation++; moving = false; visual.cancel(); render(); }
   function schedule() {
     clearTimer();
     if (!playing || !session || root.hidden || document.hidden || settings.autoStepSec <= 0) return;
     timer = setTimeout(() => advance(1), settings.autoStepSec * 1000);
   }
-  function advance(delta) {
+  async function advance(delta) {
+    if (moving || !session) return;
     clearTimer();
-    if (!session || !moveGuide(session, delta)) return;
+    const target = Math.max(0, Math.min(session.moves.length, session.index + delta));
+    if (target === session.index) return;
+    const ticket = ++navigation;
+    moving = true;
+    render();
+    const finished = await visual.turn(target);
+    if (ticket !== navigation) return;
+    moving = false;
+    if (!finished) { render(); schedule(); return; }
+    moveGuide(session, delta);
     beep();
     if (session.index === session.moves.length) {
       pause();
@@ -114,10 +134,11 @@ export function createGuide({ root, settings, t, onComplete }) {
       schedule();
     }
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); visual.setVisible(!root.hidden && !document.hidden); });
   return {
     start(result, colorCenters) { pause(); session = createGuideSession(result); centers = { ...colorCenters }; render(); },
-    clear() { clearTimer(); playing = false; session = null; centers = null; render(); },
+    clear() { pause(); session = null; centers = null; render(); },
+    setVisible(visible) { if (!visible) pause(); visual.setVisible(visible); },
     pause,
     render,
     summary,

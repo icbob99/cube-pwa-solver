@@ -45,6 +45,7 @@
             <p class="orientation" data-i18n="orientation"></p>
             <div class="net-scroll"><div id="cube-net" class="cube-net" data-i18n-aria="netTitle"></div></div>
             <p class="hint" data-i18n="centerHint"></p>
+            <p class="hint" data-i18n="rotateFaceHint"></p>
             <p id="scan-edit-notice" class="hint" role="status"></p>
             <div class="presets"><button id="solved" class="secondary" data-i18n="solved"></button>
               <button id="reset" class="quiet" data-i18n="reset"></button></div>
@@ -121,6 +122,18 @@
               <p id="guide-step" class="eyebrow" aria-live="polite"></p>
               <div class="move-heading"><h2 id="guide-face-title"></h2><strong id="guide-move" class="move-token"></strong></div>
               <p id="guide-view" class="hint"></p>
+              <div class="guide-view-controls" role="group" data-i18n-aria="guideViews">
+                <button type="button" class="quiet" data-guide-view="2d" data-i18n="guideView2d"></button>
+                <button type="button" class="quiet" data-guide-view="3d" data-i18n="guideView3d"></button>
+                <button type="button" class="quiet" data-guide-view="both" data-i18n="guideViewBoth"></button>
+              </div>
+              <p id="cube3d-status" class="hint" role="status"></p>
+              <div id="guide-3d-panel">
+                <canvas id="cube3d" tabindex="0" data-i18n-aria="cube3dLabel" aria-describedby="cube3d-hint"></canvas>
+                <div class="cube3d-tools"><button id="cube3d-reset" type="button" class="quiet" data-i18n="cube3dReset"></button></div>
+                <p id="cube3d-hint" class="hint" data-i18n="cube3dHint"></p>
+              </div>
+              <div id="guide-2d">
               <div class="turn-diagram" role="img" aria-labelledby="guide-face-title guide-direction guide-view">
                 <span id="neighbor-top" class="neighbor top" aria-hidden="true"></span>
                 <span id="neighbor-right" class="neighbor right" aria-hidden="true"></span>
@@ -133,6 +146,7 @@
                 <div id="guide-face-grid" class="guide-face-grid" aria-hidden="true"></div>
                 <strong id="turn-count" class="turn-count" aria-hidden="true"></strong>
               </div>
+              </div>
               <p id="guide-direction" class="direction-text"></p>
               <p id="guide-next-move" class="hint"></p>
               <div class="guide-navigation"><button id="guide-prev" class="secondary" data-i18n="guidePrevious"></button><button id="guide-next" class="primary" data-i18n="guideNext"></button></div>
@@ -140,6 +154,7 @@
             </section>
             <aside class="panel guide-options">
               <h2 data-i18n="guideOptions"></h2>
+              <label class="guide-seek"><span data-i18n="guideSeek"></span><select id="guide-seek"></select></label>
               <label class="sound-control"><input type="checkbox" id="sound-enabled"><span data-i18n="soundEnabled"></span></label>
               <p id="sound-note" class="hint" role="status"></p>
               <label class="interval-control" for="auto-seconds"><span data-i18n="autoInterval"></span><input id="auto-seconds" type="number" min="0" max="60" step="1" inputmode="numeric"></label>
