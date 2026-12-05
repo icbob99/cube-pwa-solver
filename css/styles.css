@@ -49,7 +49,10 @@ main { padding: 28px 8px; }
 .net-scroll { overflow-x: auto; padding: 8px 4px 16px; }
 .cube-net { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: ". U . ." "L F R B" ". D . ."; gap: 8px 6px; min-width: 318px; max-width: 630px; margin: auto; }
 .face { min-width: 0; }
-.face h3 { font-size: .875rem; font-weight: 600; text-align: center; margin: 0 0 6px; }
+.face-header { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 6px; }
+.face h3 { font-size: .875rem; font-weight: 600; text-align: center; margin: 0; min-width: 0; }
+.rotate-face { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid #cbd6e5; border-radius: 8px; background: white; color: var(--accent); font-size: 1.5rem; line-height: 1; }
+.rotate-face:active { background: var(--accent); color: white; }
 .face h3 span { display: none; color: var(--muted); font-weight: 400; }
 .face-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; border-radius: 7px; padding: 3px; background: #22344d; }
 .sticker { aspect-ratio: 1; min-height: 0; padding: 0; border: 0; border-radius: 3px; color: #17283f; font-size: .875rem; font-weight: 650; position: relative; background-color: #e5ebf2; }
@@ -160,7 +163,6 @@ button:disabled { cursor: default; opacity: .5; transform: none; }
   .navigation { padding: 0 24px; }
   .navigation a { flex: 0 1 160px; font-size: 1rem; }
   .cube-panel { padding: 24px; }
-  .face h3 span { display: inline; }
   .badge { display: inline-block; }
   .tools { grid-template-columns: 1fr 1fr; }
   .sticker { font-size: 1rem; }

@@ -1,4 +1,6 @@
 {
+  "rotateFace": "Rotate the image of face {face} 90° clockwise",
+  "rotateFaceHint": "↻ — rotate a face image by 90°. This corrects the scan; it is not a cube move.",
   "scanIntro": "First capture the six center colors, then scan the faces. Every frame is processed only on this device.",
   "scanVideo": "Camera video with a cube-face target grid",
   "scanStart": "Start camera",

@@ -132,3 +132,17 @@ the site. Merge/deployment remains a separate user action.
 
 Automated browser harness: `/tests/scanner-browser.html`; existing guide harness:
 `/tests/browser.html`. Neither test harness is part of the offline precache.
+
+## Face-image rotation (2026-12-05)
+
+Approved mockup: a 44px clockwise button beside each face symbol in the 2D editor.
+Each click rotates only that face's stickers and scanner uncertainty markers;
+the center and neighboring faces stay unchanged. Existing validation, solution,
+guide and summary are invalidated through the normal edit path. RU/EN labels and
+intl/nk symbols follow current settings; offline cache version is 1.3.1.
+
+Verification: ESLint and all 37 Node tests passed, including a clockwise rotation
+fixture with empty cells and four rotations restoring the original state.
+Browser automation is unavailable in this session; mobile layout and actual
+button interaction still need manual verification. Automatic orientation repair
+and changes to the camera preview are outside this change.

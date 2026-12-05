@@ -1,7 +1,7 @@
 // Bump this version whenever a precached asset changes. Do not force activation:
 // an existing page must not mix its modules with a different release's assets.
 const PREFIX = `cube-pwa-solver:${self.registration.scope}:`;
-const CACHE = `${PREFIX}1.3.0`;
+const CACHE = `${PREFIX}1.3.1`;
 const ASSETS = [
   './index.html', './manifest.json', './css/styles.css',
   './js/app.js', './js/state.js', './js/notation.js', './js/validator.js',

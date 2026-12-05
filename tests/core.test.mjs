@@ -32,6 +32,19 @@ test('state presets clear painted cells and restore edited centers without shari
   assert.throws(() => state.paintCell(a, 'U', 0, 'X'), RangeError);
 });
 
+test('rotating a scanned face corrects its image clockwise without turning neighboring layers', () => {
+  assert.equal(typeof state.rotateFace, 'function');
+  const model = state.createState();
+  model.cube.L = ['G', 'O', 'O', 'W', 'O', 'O', 'B', null, 'R'];
+  const before = structuredClone(model);
+  state.rotateFace(model, 'L');
+  assert.deepEqual(model.cube.L, ['B', 'W', 'G', null, 'O', 'O', 'R', 'O', 'O']);
+  for (const face of faces.filter(face => face !== 'L')) assert.deepEqual(model.cube[face], before.cube[face]);
+  for (let i = 0; i < 3; i++) state.rotateFace(model, 'L');
+  assert.deepEqual(model, before);
+  assert.throws(() => state.rotateFace(model, 'X'), RangeError);
+});
+
 test('notation converts every face and suffix in both directions, rejecting malformed moves', () => {
   assert.equal(typeof notation.convertNotation, 'function');
   const intl = "F B' R2 L U' D2";

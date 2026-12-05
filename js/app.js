@@ -1,4 +1,4 @@
-import { createState, FACES, COLORS, paintCell, resetCube, setSolved, applyScannedCube } from './state.js';
+import { createState, FACES, COLORS, paintCell, resetCube, setSolved, applyScannedCube, rotateFace } from './state.js';
 import { convertNotation } from './notation.js';
 import { validateCube } from './validator.js';
 import { createSolverClient } from './solver-client.js';
@@ -32,6 +32,20 @@ function buildEditor() {
     section.style.gridArea = face;
     const heading = document.createElement('h3');
     heading.id = `face-${face}`;
+    const header = document.createElement('div');
+    header.className = 'face-header';
+    const rotate = document.createElement('button');
+    rotate.type = 'button';
+    rotate.className = 'rotate-face';
+    rotate.dataset.rotateFace = face;
+    rotate.textContent = '↻';
+    rotate.addEventListener('click', () => {
+      rotateFace(state, face);
+      scanUncertain = scanUncertain.map(cell => cell.face === face
+        ? { ...cell, index: (cell.index % 3) * 3 + 2 - Math.floor(cell.index / 3) } : cell);
+      changed();
+    });
+    header.append(heading, rotate);
     const grid = document.createElement('div');
     grid.className = 'face-grid';
     grid.setAttribute('role', 'group');
@@ -49,7 +63,7 @@ function buildEditor() {
       });
       grid.append(button);
     }
-    section.append(heading, grid);
+    section.append(header, grid);
     $('#cube-net').append(section);
   }
   for (const color of COLORS) {
@@ -85,6 +99,9 @@ function renderEditor() {
     label.textContent = ` · ${t(`faces.${face}`)}`;
     heading.append(label);
     heading.title = t(`faces.${face}`);
+    const rotate = $(`[data-rotate-face="${face}"]`);
+    rotate.title = t('rotateFace', { face: `${faceSymbol(face)} · ${t(`faces.${face}`)}` });
+    rotate.setAttribute('aria-label', rotate.title);
     for (let index = 0; index < 9; index++) {
       const color = state.cube[face][index];
       if (color) counts[color]++;
