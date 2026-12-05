@@ -1,12 +1,13 @@
 // Bump this version whenever a precached asset changes. Do not force activation:
 // an existing page must not mix its modules with a different release's assets.
 const PREFIX = `cube-pwa-solver:${self.registration.scope}:`;
-const CACHE = `${PREFIX}1.3.0`;
+const CACHE = `${PREFIX}2.0.0`;
 const ASSETS = [
   './index.html', './manifest.json', './css/styles.css',
   './js/app.js', './js/state.js', './js/notation.js', './js/validator.js',
   './js/solver-engine.js', './js/solver-worker.js', './js/solver-client.js',
   './js/scanner.js', './js/scanner-colors.js',
+  './js/cube3d.js', './js/guide-3d.js', './lib/three/three.module.min.js', './lib/three/three.core.min.js',
   './js/guide.js', './js/guide-session.js', './js/share-card.js', './lib/cubejs/cube.js', './lib/cubejs/solve.js',
   './i18n/ru.json', './i18n/en.json',
   './icons/cube.svg', './icons/icon-192.png', './icons/icon-512.png',
